@@ -1,1 +1,1 @@
-scripts
+=FILAS(UNICOS(FILTRAR(sapisTable[API NAME]; (sapisTable[MODULE]=countabilityTable[@MODULE])*(sapisTable[API NAME]<>""))))
