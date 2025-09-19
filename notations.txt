@@ -1,1 +1,12 @@
 =FILAS(UNICOS(FILTRAR(sapisTable[API NAME]; (sapisTable[MODULE]=countabilityTable[@MODULE])*(sapisTable[API NAME]<>""))))
+
+
+# 1. Define a unique key for the set of exclusion properties
+sonar.issue.ignore.multicriteria=ignoreKotlinVoidRule
+
+# 2. Specify the rule to ignore using the key from above
+sonar.issue.ignore.multicriteria.ignoreKotlinVoidRule.ruleKey=kotlin:S6508
+
+# 3. Specify the files where the rule should be ignored
+# Use "**/*" to ignore this rule in all files in the project.
+sonar.issue.ignore.multicriteria.ignoreKotlinVoidRule.resourceKey=**/*
