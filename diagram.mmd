@@ -1,0 +1,44 @@
+graph LR
+    %% Definición de estilos para que se parezcan a la imagen (cajas rojas)
+    classDef redBox fill:#fff,stroke:#ff0000,stroke-width:2px,color:#000;
+    classDef note fill:#fff,stroke:#333,stroke-dasharray: 5 5;
+
+    %% Nodos principales
+    PSSW("<b>PSSW Ventanilla</b><br>HTSL-M356<br><i>Inicia transacción monetaria y<br>consulta a fraudes<br>status de cuenta</i>"):::redBox
+    
+    %% Middleware de entrada
+    MuleEntry("<b>Mulesoft</b><br>KSA-MuleSoft<br><i>Integrator</i>"):::redBox
+    
+    %% Nodo Central
+    MIMS("<b>FRAUDES MIMS</b><br><i>Evaluación de<br>cuenta por posible<br>fraude</i>"):::redBox
+
+    %% Rama Superior (SPEI)
+    MuleSPEI("<b>Mulesoft</b><br>KSA-MuleSoft<br><i>Integrator</i>"):::redBox
+    MQSPEI("<b>R2DS - MQ</b><br>KSA-<br><i>Consolidator</i>"):::redBox
+    SPEI("<b>SPEI</b><br>HTSL-<br><i>Provee movimientos<br>SPEI de la cuenta</i>"):::redBox
+
+    %% Rama Derecha (HOGAN)
+    MuleHOGAN("<b>Mulesoft</b><br>KSA-MuleSoft<br><i>Integrator</i>"):::redBox
+    MQHOGAN("<b>R2DS - MQ</b><br>KSA-<br><i>Consolidator</i>"):::redBox
+    HOGAN("<b>HOGAN</b><br>HTSL-M033<br><i>Provee movimientos<br>relacionados a la<br>cuenta</i>"):::redBox
+
+    %% Indicadores de Pasos (Círculos)
+    Step6((6))
+    Step4((4))
+
+    %% Conexiones
+    PSSW --- Step6
+    PSSW --- MuleEntry
+    MuleEntry -- "1 | 5" --- MIMS
+    
+    MIMS --- Step4
+    
+    %% Conexión a SPEI
+    MIMS --- MuleSPEI
+    MuleSPEI --- MQSPEI
+    MQSPEI -- "2.1 | 2.2" --- SPEI
+
+    %% Conexión a HOGAN
+    MIMS --- MuleHOGAN
+    MuleHOGAN --- MQHOGAN
+    MQHOGAN -- "3.1 | 3.2" --- HOGAN
