@@ -1,0 +1,29 @@
+Cambios Específicos a Aplicar (Estilo y Layout):
+
+1. Contenedor de Filtros (Optimización de Espacio):
+
+Alineación: Reorganizar la fila de filtros superior para que sea más compacta. Mover el botón "Limpiar filtros" de la extrema derecha a una posición justo después de los inputs de Prioridad (Media/Baja), alineándolos horizontalmente de forma uniforme.
+
+Labels: Mover los textos descriptivos ("Prioridad Alta:", "Prioridad Media:", etc.) para que se conviertan en etiquetas de input flotantes o integradas directamente arriba de cada selector, en lugar de estar a la izquierda, ahorrando espacio horizontal.
+
+2. Componente de Selección Múltiple (Prioridad Alta):
+
+Input Field (Estado Compacto): Rediseñar el campo de input "Prioridad Alta". En lugar de un selector alto que empuja el contenido hacia abajo, este debe tener una altura fija y limpia. Los "tags" azules deben ser más compactos e incluir una pequeña "X" gris claro para eliminar la selección. Si hay más de tres elementos seleccionados, mostrar: Banking 2, Banking 3 y un tag que diga +1 más.
+
+Dropdown (Menú Abierto): El menú desplegable que se abre (mostrando la lista "Banking X") debe estar abierto en la imagen. No debe solaparse brutalmente sobre la tabla; debe tener una ligera sombra (box-shadow) para dar sensación de profundidad y un borde nítido.
+
+Estilo del Dropdown:
+
+Controles: Reemplazar los checkboxes genéricos por un diseño de checkbox más moderno y estilizado, usando el color de acento principal del dashboard (ej. el morado claro de los checks actuales o un azul corporativo) para el estado activo.
+
+Hover: Al pasar el mouse, cada fila de opción (ej. "Banking 1", "Banking 2") debe mostrar un color de fondo gris extremadamente suave para retroalimentación visual.
+
+Padding: Añadir un poco más de espaciado vertical entre las opciones del menú para mejorar la capacidad de clic.
+
+3. Tabla de Tickets:
+
+Fondo de Fila: Eliminar el fondo rosa fuerte de las filas. Usar un fondo blanco limpio para todas las filas para mejorar el contraste. En su lugar, usar un borde vertical de color (ej. naranja suave para tickets "Waiting for Customer" y azul suave para "Waiting for Support") en el extremo izquierdo de cada fila como indicador de estado visual, manteniendo la estética minimalista general.
+
+4. Detalles Finales de UI:
+
+Feedback de Filtros Activos: El input del selector "Prioridad Alta" debe tener un borde de acento de color más fuerte para indicar que un filtro está activo.
