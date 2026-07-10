@@ -1,7 +1,31 @@
-Encabezado colapsado: En la columna "Responsable", el texto se está rompiendo verticalmente letra por letra. Aplica white-space: nowrap o define un min-width adecuado para los encabezados (th) de texto corto (API, Tipo de Requerimiento, Tipo de API, Estatus, Responsable) para evitar que se aplasten.
+El objetivo es eliminar el scroll horizontal y mejorar la visualización de los botones de acción.
 
-Scroll horizontal invasivo: Apareció un scroll horizontal en la parte inferior que está pisando el contenido de la última fila. Revisa el contenedor de la tabla. Asegúrate de usar un contenedor overflow-x-auto adecuado y agrega un poco de padding-bottom si es necesario para que el scroll no oculte datos.
+1. Reducción de espacio en columnas de datos cortos:
 
-Distribución del ancho (table-layout): Ajusta el ancho de las columnas. Dale mayor porcentaje de ancho o un min-width amplio a columnas que contienen mucho texto (como "Componente") y restringe el ancho de las columnas de íconos o estatus para balancear la tabla.
+En las columnas "Total de endpoints", "Endpoints activos" y "Estatus" (referencia en image_3.png), reduce drásticamente el ancho de columna. Estas celdas contienen solo números de uno o dos dígitos o una sola palabra breve.
 
-Nota: Noté que el botón "Exportar a Excel" cambió a color verde oscuro. Mantenlo así si actualizaste la paleta de colores, de lo contrario, devuélvelo a su estado original.
+Ajusta el padding izquierdo y derecho de estas celdas y encabezados a un mínimo absoluto (ej. 4px o 8px) para que sean lo más compactas posible.
+
+Asegúrate de que los badges de color de "Estatus" sigan centrados y legibles, pero en una celda más estrecha.
+
+2. Corrección de la columna 'Acciones' y sus botones:
+
+Referencia: image_3.png (extremo derecho). Los botones de acción (lápiz y ojo) están apiñados y superpuestos verticalmente.
+
+Rediseña la celda de "Acciones" para que los iconos tengan un espaciado claro.
+
+Asegúrate de que los iconos del lápiz (azul claro) y el ojo (gris claro) no se superpongan.
+
+Añade un margen o padding vertical claro entre los iconos y ajusta su tamaño si es necesario para que se vean nítidos y separados.
+
+3. Eliminación del Scroll Horizontal:
+
+Asegúrate de que la tabla completa, con las columnas compactadas y la columna de acciones limpia, quepa perfectamente dentro del ancho del contenedor sin que aparezca la barra de desplazamiento horizontal.
+
+Si es necesario para equilibrar la tabla, ajusta ligeramente el ancho de la columna "Componente" o "Responsable", pero prioriza la compactación de las columnas de datos cortos.
+
+Revisa que los textos largos de componentes y nombres se ajusten o recorten de forma limpia sin forzar el scroll.
+
+4. Detalle de los badges:
+
+Mantener los badges de colores: "Listo" (verde lima con borde), "Development" (naranja), "In Test" (cian), "Test" (cian oscuro).
