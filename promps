@@ -1,31 +1,11 @@
-El objetivo es eliminar el scroll horizontal y mejorar la visualización de los botones de acción.
+Por favor, refactoriza el código de este modal aplicando las siguientes mejoras de UX/UI:
 
-1. Reducción de espacio en columnas de datos cortos:
+Rediseño del Footer (Botones): Elimina el diseño actual de los botones de acción. Crea un footer estándar para el modal. Coloca los botones "Cancelar" y "Guardar cambios" alineados a la derecha. El botón "Guardar cambios" no debe ocupar todo el ancho, solo el tamaño necesario para su texto, manteniendo el color azul principal. "Cancelar" debe tener un estilo secundario (borde o texto gris/azul, sin relleno).
 
-En las columnas "Total de endpoints", "Endpoints activos" y "Estatus" (referencia en image_3.png), reduce drásticamente el ancho de columna. Estas celdas contienen solo números de uno o dos dígitos o una sola palabra breve.
+Botón de cierre superior: Cambia el botón con el texto "Cerrar" en la esquina superior derecha por un ícono clásico de cerrar (X o CloseIcon) sin bordes.
 
-Ajusta el padding izquierdo y derecho de estas celdas y encabezados a un mínimo absoluto (ej. 4px o 8px) para que sean lo más compactas posible.
+Estructura del Título: Divide el título actual. Deja "Editar versión fix" como un elemento h2 o h3 principal. Coloca el nombre de la API (ej. dcc-mx-hbmx-mvmny-international-payments-papi-1) justo debajo con una fuente ligeramente más pequeña y en un tono gris oscuro (text-gray-600 o similar) o en negrita, para que no sature el encabezado.
 
-Asegúrate de que los badges de color de "Estatus" sigan centrados y legibles, pero en una celda más estrecha.
+Destacar advertencia: Envuelve el texto "Se actualizarán X tickets asociados a esta API" en un componente tipo Alerta/Callout. Ponle un fondo sutil (ej. azul muy claro o amarillo pálido), bordes redondeados, algo de padding y, si es posible, añade un icono pequeño de información (i) al lado izquierdo del texto.
 
-2. Corrección de la columna 'Acciones' y sus botones:
-
-Referencia: image_3.png (extremo derecho). Los botones de acción (lápiz y ojo) están apiñados y superpuestos verticalmente.
-
-Rediseña la celda de "Acciones" para que los iconos tengan un espaciado claro.
-
-Asegúrate de que los iconos del lápiz (azul claro) y el ojo (gris claro) no se superpongan.
-
-Añade un margen o padding vertical claro entre los iconos y ajusta su tamaño si es necesario para que se vean nítidos y separados.
-
-3. Eliminación del Scroll Horizontal:
-
-Asegúrate de que la tabla completa, con las columnas compactadas y la columna de acciones limpia, quepa perfectamente dentro del ancho del contenedor sin que aparezca la barra de desplazamiento horizontal.
-
-Si es necesario para equilibrar la tabla, ajusta ligeramente el ancho de la columna "Componente" o "Responsable", pero prioriza la compactación de las columnas de datos cortos.
-
-Revisa que los textos largos de componentes y nombres se ajusten o recorten de forma limpia sin forzar el scroll.
-
-4. Detalle de los badges:
-
-Mantener los badges de colores: "Listo" (verde lima con borde), "Development" (naranja), "In Test" (cian), "Test" (cian oscuro).
+Espaciado del Dropdown: Asegúrate de que haya un margen adecuado entre el mensaje de alerta, el label "Versión fix disponible" y el selector (dropdown) para que la información no se vea amontonada.
