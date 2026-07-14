@@ -1,65 +1,59 @@
-Necesito mejorar el dashboard "Banking 2.0" (vista por fixVersion/wave) del proyecto 
-[nombre del proyecto/repo]. Es una tabla de APIs consultadas desde Jira. Implementa los 
-siguientes cambios sobre el componente/vista actual:
+Sobre la implementación actual del dashboard Banking 2.0, corrige los siguientes 
+problemas de layout y datos:
 
-1. TARJETAS DE RESUMEN (arriba de la tabla)
-   - Agregar desglose en "Total de artefactos": mostrar conteo por tipo de API 
-     (ej. "3 SAPI · 1 PAPI") como subtítulo pequeño bajo el número principal.
-   - Nueva tarjeta "Módulos involucrados": cuenta de módulos/componentes únicos 
-     (columna Componente) presentes en el fixVersion actual, con sus nombres como 
-     subtítulo.
-   - Nueva tarjeta "Avance del release": porcentaje = (tickets en estatus "Listo" / 
-     total de tickets) * 100, con subtítulo "X de Y listo".
+1. GRID DE TARJETAS SUPERIORES (bug de layout)
+   - Las tarjetas de resumen (Total de artefactos, Total de endpoints, Módulos 
+     involucrados, Avance del release, NOVA, AVON, Personas involucradas, Total de 
+     tickets, Tickets por estatus) deben vivir en UN SOLO grid consistente, no en 
+     dos filas separadas con anchos distintos.
+   - Usar un grid responsive (ej. CSS Grid con `grid-template-columns: repeat(auto-fit, 
+     minmax(200px, 1fr))` o equivalente) para que todas las tarjetas tengan el mismo 
+     ancho y se acomoden en filas completas, sin que NOVA/AVON queden huérfanas en 
+     su propia fila con ancho distinto al resto.
+   - Todas las tarjetas deben tener la misma altura dentro de su fila (align-items: 
+     stretch).
 
-2. PANEL "EQUIPO DEL RELEASE"
-   - Card con lista de responsables únicos del fixVersion.
-   - Cada persona: avatar circular con iniciales (color por persona o consistente), 
-     nombre completo, y un resumen de sus tickets por estatus 
-     (ej. "3 Listo · 1 In test · 1 No longer required").
-   - Opcional: al hacer clic en una persona, filtrar la tabla principal por ese 
-     responsable.
+2. BUG EN "ENDPOINTS POR MÓDULO" (dato incorrecto)
+   - Actualmente muestra B2_HOMEPAGE: 14 y B2_EXPRESS_PERSONAL: 1, sumando 15, pero 
+     el total real de endpoints es 8. Hay doble conteo.
+   - Revisar la lógica de agregación: probablemente está sumando por cada ticket/
+     ocurrencia en vez de contar endpoints únicos, o está sumando el campo 
+     "Total de endpoints" de la API en vez de "Endpoints activos", o está iterando 
+     mal cuando una API tiene múltiples módulos asociados (contando el endpoint una 
+     vez por cada módulo pero acumulando mal).
+   - El total sumado de todas las barras de este panel debe ser igual o menor al 
+     "Total de endpoints" de la tarjeta superior (menor si hay APIs sin módulo 
+     asignado, igual si todas lo tienen).
 
-3. TICKETS POR ESTATUS (rediseño visual)
-   - Reemplazar el listado de texto plano por una barra apilada horizontal (stacked 
-     bar) proporcional a cada estatus.
-   - Colores fijos y consistentes en TODO el dashboard: 
-     Listo = verde, In test = amarillo/ámbar, No Longer Required = rojo/gris.
-   - Debajo de la barra, leyenda con color + nombre de estatus + conteo.
-   - Estos mismos colores deben usarse en los badges de estatus de la tabla y del 
-     detalle de endpoints (unificar componente de badge en un solo lugar del código).
+3. SIMPLIFICAR COLUMNAS DE LA TABLA (eliminar redundancia)
+   Ahora que existen filas expandibles con el detalle de endpoints, las columnas 
+   "Total de endpoints" y "Endpoints activos" son redundantes en la fila resumen. 
+   Consolídalas en una sola columna "Endpoints" con formato "activos/total" 
+   (ej. "3/3" o "3/9" si hay endpoints dados de baja).
+   - Columnas finales sugeridas para la fila resumen: API, Tipo de requerimiento, 
+     Tipo de API, Endpoints (activos/total), Estatus, Responsable, Módulo, 
+     Versión fix, Acciones.
 
-4. PANEL "ENDPOINTS POR MÓDULO"
-   - Agrupar el total de endpoints por Componente (puede haber APIs con más de un 
-     componente asociado).
-   - Mostrar como barras horizontales con conteo, ordenadas de mayor a menor.
+4. LIMPIAR COLUMNA DE ACCIONES
+   - El botón de "ojo" (ver detalle) ya no es necesario porque la fila es 
+     expandible con clic. Elimínalo.
+   - Conserva solo el ícono de edición (lápiz) si sigue siendo funcional.
 
-5. COLUMNA "MÓDULO" EN LA TABLA PRINCIPAL
-   - Agregar columna con badge(s) por cada componente asociado a la API 
-     (columna Componente ya existe en el modelo de datos, ej. "B2_HOMEPAGE", 
-     "B2_EXPRESS_PERSONAL").
-   - Si una API tiene varios componentes, mostrar varios badges en la misma celda.
-   - Usar un color de badge distinto al de los badges de estatus para no confundir.
+5. AJUSTE VISUAL EN LA TABLA EXPANDIDA
+   - Los badges de estatus dentro del detalle de endpoints (fila expandida) están 
+     ocupando demasiado ancho a la derecha comparado con el resto del contenido; 
+     alinear el badge de estatus más cerca del path del endpoint o usar un ancho 
+     fijo más compacto (ej. max 100px) para que no se vea flotando aislado a la 
+     derecha.
+   - Verificar que el color de fondo de la fila expandida (gris claro) tenga 
+     suficiente contraste con la fila padre para diferenciarse, pero sin 
+     verse como una fila de error.
 
-6. ENDPOINTS VISIBLES SIN MODAL (fila expandible)
-   - Eliminar (o mantener como alternativa) el modal "Detalle de endpoints" activado 
-     por el botón de ojo.
-   - Cada fila de la tabla debe ser expandible: un ícono de chevron a la izquierda 
-     que, al hacer clic en cualquier parte de la fila, despliega debajo un bloque 
-     con la lista de endpoints de esa API.
-   - Cada endpoint expandido debe mostrar: método HTTP, path completo, badge de 
-     estatus (mismos colores del punto 3), y número de ticket (linkeado a Jira).
-   - Mantener el filtro Mostrar solo NOVA / AVON / Todos funcionando sobre las filas 
-     expandibles también.
-   - Animación simple de expand/collapse (transición del chevron y del bloque).
+6. CONSISTENCIA DE COLOR EN "TICKETS POR ESTATUS"
+   - Confirmar que el orden de colores en la barra apilada (coral/rojo para 
+     No Longer Required, verde para Listo, ámbar para In Test) sea el mismo 
+     orden que en la leyenda de abajo, de izquierda a derecha.
 
-REQUISITOS TÉCNICOS
-- Mantener responsividad de la tabla en pantallas medianas (considerar scroll 
-  horizontal si se satura con la nueva columna de Módulo).
-- Los colores de estatus y de módulo deben definirse en un solo lugar (constante o 
-  theme) para reutilizarse en tarjetas, barras, badges de tabla y badges de detalle.
-- Si el stack es React/Vue, extraer el badge de estatus y el badge de módulo como 
-  componentes reutilizables.
-- Conservar el botón "Exportar a Excel" y que incluya también la columna de Módulo.
-
-No cambies la lógica de conexión con Jira ni los endpoints de datos existentes — 
-esto es solo una mejora de UI/UX sobre los datos ya disponibles.
+No modifiques la lógica de conexión a Jira ni los datos fuente; esto es solo 
+corrección de layout, agregación de datos del panel "Endpoints por módulo", y 
+limpieza de columnas duplicadas en la tabla.
