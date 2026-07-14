@@ -1,11 +1,65 @@
-Por favor, refactoriza el código de este modal aplicando las siguientes mejoras de UX/UI:
+Necesito mejorar el dashboard "Banking 2.0" (vista por fixVersion/wave) del proyecto 
+[nombre del proyecto/repo]. Es una tabla de APIs consultadas desde Jira. Implementa los 
+siguientes cambios sobre el componente/vista actual:
 
-Rediseño del Footer (Botones): Elimina el diseño actual de los botones de acción. Crea un footer estándar para el modal. Coloca los botones "Cancelar" y "Guardar cambios" alineados a la derecha. El botón "Guardar cambios" no debe ocupar todo el ancho, solo el tamaño necesario para su texto, manteniendo el color azul principal. "Cancelar" debe tener un estilo secundario (borde o texto gris/azul, sin relleno).
+1. TARJETAS DE RESUMEN (arriba de la tabla)
+   - Agregar desglose en "Total de artefactos": mostrar conteo por tipo de API 
+     (ej. "3 SAPI · 1 PAPI") como subtítulo pequeño bajo el número principal.
+   - Nueva tarjeta "Módulos involucrados": cuenta de módulos/componentes únicos 
+     (columna Componente) presentes en el fixVersion actual, con sus nombres como 
+     subtítulo.
+   - Nueva tarjeta "Avance del release": porcentaje = (tickets en estatus "Listo" / 
+     total de tickets) * 100, con subtítulo "X de Y listo".
 
-Botón de cierre superior: Cambia el botón con el texto "Cerrar" en la esquina superior derecha por un ícono clásico de cerrar (X o CloseIcon) sin bordes.
+2. PANEL "EQUIPO DEL RELEASE"
+   - Card con lista de responsables únicos del fixVersion.
+   - Cada persona: avatar circular con iniciales (color por persona o consistente), 
+     nombre completo, y un resumen de sus tickets por estatus 
+     (ej. "3 Listo · 1 In test · 1 No longer required").
+   - Opcional: al hacer clic en una persona, filtrar la tabla principal por ese 
+     responsable.
 
-Estructura del Título: Divide el título actual. Deja "Editar versión fix" como un elemento h2 o h3 principal. Coloca el nombre de la API (ej. dcc-mx-hbmx-mvmny-international-payments-papi-1) justo debajo con una fuente ligeramente más pequeña y en un tono gris oscuro (text-gray-600 o similar) o en negrita, para que no sature el encabezado.
+3. TICKETS POR ESTATUS (rediseño visual)
+   - Reemplazar el listado de texto plano por una barra apilada horizontal (stacked 
+     bar) proporcional a cada estatus.
+   - Colores fijos y consistentes en TODO el dashboard: 
+     Listo = verde, In test = amarillo/ámbar, No Longer Required = rojo/gris.
+   - Debajo de la barra, leyenda con color + nombre de estatus + conteo.
+   - Estos mismos colores deben usarse en los badges de estatus de la tabla y del 
+     detalle de endpoints (unificar componente de badge en un solo lugar del código).
 
-Destacar advertencia: Envuelve el texto "Se actualizarán X tickets asociados a esta API" en un componente tipo Alerta/Callout. Ponle un fondo sutil (ej. azul muy claro o amarillo pálido), bordes redondeados, algo de padding y, si es posible, añade un icono pequeño de información (i) al lado izquierdo del texto.
+4. PANEL "ENDPOINTS POR MÓDULO"
+   - Agrupar el total de endpoints por Componente (puede haber APIs con más de un 
+     componente asociado).
+   - Mostrar como barras horizontales con conteo, ordenadas de mayor a menor.
 
-Espaciado del Dropdown: Asegúrate de que haya un margen adecuado entre el mensaje de alerta, el label "Versión fix disponible" y el selector (dropdown) para que la información no se vea amontonada.
+5. COLUMNA "MÓDULO" EN LA TABLA PRINCIPAL
+   - Agregar columna con badge(s) por cada componente asociado a la API 
+     (columna Componente ya existe en el modelo de datos, ej. "B2_HOMEPAGE", 
+     "B2_EXPRESS_PERSONAL").
+   - Si una API tiene varios componentes, mostrar varios badges en la misma celda.
+   - Usar un color de badge distinto al de los badges de estatus para no confundir.
+
+6. ENDPOINTS VISIBLES SIN MODAL (fila expandible)
+   - Eliminar (o mantener como alternativa) el modal "Detalle de endpoints" activado 
+     por el botón de ojo.
+   - Cada fila de la tabla debe ser expandible: un ícono de chevron a la izquierda 
+     que, al hacer clic en cualquier parte de la fila, despliega debajo un bloque 
+     con la lista de endpoints de esa API.
+   - Cada endpoint expandido debe mostrar: método HTTP, path completo, badge de 
+     estatus (mismos colores del punto 3), y número de ticket (linkeado a Jira).
+   - Mantener el filtro Mostrar solo NOVA / AVON / Todos funcionando sobre las filas 
+     expandibles también.
+   - Animación simple de expand/collapse (transición del chevron y del bloque).
+
+REQUISITOS TÉCNICOS
+- Mantener responsividad de la tabla en pantallas medianas (considerar scroll 
+  horizontal si se satura con la nueva columna de Módulo).
+- Los colores de estatus y de módulo deben definirse en un solo lugar (constante o 
+  theme) para reutilizarse en tarjetas, barras, badges de tabla y badges de detalle.
+- Si el stack es React/Vue, extraer el badge de estatus y el badge de módulo como 
+  componentes reutilizables.
+- Conservar el botón "Exportar a Excel" y que incluya también la columna de Módulo.
+
+No cambies la lógica de conexión con Jira ni los endpoints de datos existentes — 
+esto es solo una mejora de UI/UX sobre los datos ya disponibles.
