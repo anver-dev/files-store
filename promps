@@ -1,59 +1,65 @@
-Sobre la implementación actual del dashboard Banking 2.0, corrige los siguientes 
-problemas de layout y datos:
+El dashboard funciona bien con pocos datos pero se rompe cuando el fixVersion tiene 
+muchos artefactos/personas/módulos (caso real: 10 APIs, 27 tickets, 8 personas, 
+7 módulos). Ajusta lo siguiente para que escale correctamente:
 
-1. GRID DE TARJETAS SUPERIORES (bug de layout)
-   - Las tarjetas de resumen (Total de artefactos, Total de endpoints, Módulos 
-     involucrados, Avance del release, NOVA, AVON, Personas involucradas, Total de 
-     tickets, Tickets por estatus) deben vivir en UN SOLO grid consistente, no en 
-     dos filas separadas con anchos distintos.
-   - Usar un grid responsive (ej. CSS Grid con `grid-template-columns: repeat(auto-fit, 
-     minmax(200px, 1fr))` o equivalente) para que todas las tarjetas tengan el mismo 
-     ancho y se acomoden en filas completas, sin que NOVA/AVON queden huérfanas en 
-     su propia fila con ancho distinto al resto.
-   - Todas las tarjetas deben tener la misma altura dentro de su fila (align-items: 
-     stretch).
+1. PANEL "EQUIPO DEL RELEASE" (lista larga)
+   - Actualmente la lista de personas se corta visualmente al llegar a cierta 
+     altura, dejando un elemento flotante mal posicionado al fondo del contenedor. 
+     Corregir: el contenedor debe tener una altura máxima (ej. max-height: 400px) 
+     con scroll interno propio (overflow-y: auto), NO cortar el contenido a la mitad.
+   - Ordenar la lista por relevancia: número total de tickets asignados (descendente), 
+     para que las personas con más carga aparezcan primero.
+   - Si hay más de 5-6 personas, mostrar solo las primeras 5 y un botón/link 
+     "Ver todos (8)" que expanda la lista completa o abra un panel lateral.
+   - Cada fila de persona ya es larga (nombre + hasta 3 estatus); si el resumen de 
+     estatus por persona supera 2 líneas, truncar y mostrar como tooltip o badge 
+     compacto (ej. "5 · 3 · 1" con colores en vez de texto completo).
 
-2. BUG EN "ENDPOINTS POR MÓDULO" (dato incorrecto)
-   - Actualmente muestra B2_HOMEPAGE: 14 y B2_EXPRESS_PERSONAL: 1, sumando 15, pero 
-     el total real de endpoints es 8. Hay doble conteo.
-   - Revisar la lógica de agregación: probablemente está sumando por cada ticket/
-     ocurrencia en vez de contar endpoints únicos, o está sumando el campo 
-     "Total de endpoints" de la API en vez de "Endpoints activos", o está iterando 
-     mal cuando una API tiene múltiples módulos asociados (contando el endpoint una 
-     vez por cada módulo pero acumulando mal).
-   - El total sumado de todas las barras de este panel debe ser igual o menor al 
-     "Total de endpoints" de la tarjeta superior (menor si hay APIs sin módulo 
-     asignado, igual si todas lo tienen).
+2. PANEL "ENDPOINTS POR MÓDULO" (bug: no muestra todos los módulos)
+   - Con 7 módulos declarados en la tarjeta "Módulos involucrados", el panel solo 
+     renderiza 5 barras. Verificar que no haya un límite hardcodeado (ej. `.slice(0,5)` 
+     o similar) — debe mostrar TODOS los módulos con datos.
+   - Si por diseño se quiere limitar la vista a evitar que crezca demasiado, usar 
+     un máximo explícito de 5-6 barras ordenadas de mayor a menor, con un link 
+     "Ver todos los módulos (7)" en vez de omitir silenciosamente el resto.
+   - Mantener el orden descendente por conteo de endpoints (ya está bien implementado 
+     en los primeros 5).
 
-3. SIMPLIFICAR COLUMNAS DE LA TABLA (eliminar redundancia)
-   Ahora que existen filas expandibles con el detalle de endpoints, las columnas 
-   "Total de endpoints" y "Endpoints activos" son redundantes en la fila resumen. 
-   Consolídalas en una sola columna "Endpoints" con formato "activos/total" 
-   (ej. "3/3" o "3/9" si hay endpoints dados de baja).
-   - Columnas finales sugeridas para la fila resumen: API, Tipo de requerimiento, 
-     Tipo de API, Endpoints (activos/total), Estatus, Responsable, Módulo, 
-     Versión fix, Acciones.
+3. TARJETA "MÓDULOS INVOLUCRADOS" (texto que no escala)
+   - Con 7 módulos el subtítulo se ve apretado en 3 líneas dentro de una tarjeta 
+     pensada para 1-2 líneas. Cambiar el subtítulo a mostrar solo los primeros 
+     2-3 módulos + contador (ej. "B2_UTDMI, B2_M2C +5 más"), con tooltip o 
+     popover al hover/clic mostrando la lista completa.
 
-4. LIMPIAR COLUMNA DE ACCIONES
-   - El botón de "ojo" (ver detalle) ya no es necesario porque la fila es 
-     expandible con clic. Elimínalo.
-   - Conserva solo el ícono de edición (lápiz) si sigue siendo funcional.
+4. "TICKETS POR ESTATUS" (más de 3 estatus)
+   - Este release tiene 4 estatus (Ready for Test, No Longer Required, Development, 
+     Ready for Development) contra 3 en el ejemplo anterior. Confirmar que la 
+     paleta de colores esté definida para TODOS los estatus posibles del flujo de 
+     Jira, no solo los 3 originales, para evitar que un estatus nuevo caiga en un 
+     color por default/gris que rompa la consistencia visual.
+   - Definir la paleta completa de estatus en un solo lugar (mapa estatus→color) 
+     que cubra todo el ciclo de vida del ticket, no solo los vistos en pruebas.
 
-5. AJUSTE VISUAL EN LA TABLA EXPANDIDA
-   - Los badges de estatus dentro del detalle de endpoints (fila expandida) están 
-     ocupando demasiado ancho a la derecha comparado con el resto del contenido; 
-     alinear el badge de estatus más cerca del path del endpoint o usar un ancho 
-     fijo más compacto (ej. max 100px) para que no se vea flotando aislado a la 
-     derecha.
-   - Verificar que el color de fondo de la fila expandida (gris claro) tenga 
-     suficiente contraste con la fila padre para diferenciarse, pero sin 
-     verse como una fila de error.
+5. TABLA PRINCIPAL CON MUCHAS FILAS (10+ APIs)
+   - Agregar paginación o virtualización si el fixVersion supera ~15-20 APIs, para 
+     evitar que la página crezca indefinidamente.
+   - Mantener filtros de columna (los embudos ya existentes) visibles y funcionales 
+     sin importar el volumen de filas.
+   - Considerar un contador fijo tipo "Mostrando 10 de 10 APIs" con opción de 
+     "cargar más" si se pagina.
 
-6. CONSISTENCIA DE COLOR EN "TICKETS POR ESTATUS"
-   - Confirmar que el orden de colores en la barra apilada (coral/rojo para 
-     No Longer Required, verde para Listo, ámbar para In Test) sea el mismo 
-     orden que en la leyenda de abajo, de izquierda a derecha.
+6. INDICADOR DE AVANCE MÁS INFORMATIVO
+   - "Avance del release: 0%" con 27 tickets y ninguno en "Listo" se ve alarmante 
+     pero puede ser engañoso si hay 11 en "Ready for Test" (casi listos). 
+     Agregar una segunda línea o barra secundaria mostrando progreso "en curso" 
+     (ej. Development + Ready for Test) para dar contexto de que el release SÍ 
+     avanza, no está en cero absoluto.
+   - Ejemplo de formato: "0% completado · 41% en revisión (Ready for Test)".
 
-No modifiques la lógica de conexión a Jira ni los datos fuente; esto es solo 
-corrección de layout, agregación de datos del panel "Endpoints por módulo", y 
-limpieza de columnas duplicadas en la tabla.
+7. RESPONSIVE GENERAL
+   - Verificar que ningún panel dependa de un número fijo de filas/columnas — todos 
+     los contenedores de listas (equipo, módulos, estatus) deben manejar tanto el 
+     caso de 1 elemento como el de 10+ sin romper el layout ni cortar contenido.
+
+No modifiques la lógica de conexión a Jira. El objetivo es que el dashboard se vea 
+igual de limpio con 4 APIs que con 40, y con 3 personas que con 20.
