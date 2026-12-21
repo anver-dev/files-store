@@ -1,0 +1,122 @@
+Actualiza el sistema actual de inicio de sesión (actualmente un popover flotante "Sesión Jira" al hacer clic en el chip `Jira · Conectar`, sin bloqueo de módulos) en este proyecto **Astro** (`ACS MX Hub`) para acoplarlo al diseño y flujo de autenticación de Figma, asegurando que **si un módulo requiere una cuenta y el usuario no tiene sesión activa (o expiró), solicite el login automáticamente al abrirlo**.
+
+## 1. Reglas de implementación (obligatorias)
+1. **Inspecciona primero el código existente** (layout, sidebar, topbar, store/servicio de autenticación actual, cifrado en navegador, rutas de módulos como `Overview`, `Creador de Tickets Jira`, `Governance`, `Waves`, etc.) antes de editar.
+2. **Conserva la lógica real de autenticación y cifrado existente**: reutiliza el flujo real de validación contra Jira y el almacenamiento cifrado en el navegador que ya tiene el proyecto (sin romper sesiones ya implementadas ni inventar credenciales hardcodeadas). Si GitHub o ServiceNow aún no tienen backend conectado, deja la interfaz, el store multi-servicio y los adaptadores listos con manejo claro de estado/configuración.
+3. **Mantén la identidad y tokens CSS ya definidos** (`--bg-app: #f4f6fa`, `--bg-surface: #ffffff`, `--bg-subtle: #f1f4f9`, `--bg-sidebar: #14152b`, `--bg-sidebar-active: #282a45`, `--accent-sidebar: #db0011`, `--brand-primary: #1d4ed8`, `--brand-primary-soft: #e8eeff`, `--border-default: #e3e8f0`, `--text-primary: #0f172a`, `--text-secondary: #5b6578`, `--text-muted: #94a0b4`, `--status-done: #16a34a` / `#e6f6ec`, `--status-review: #f59e0b` / `#fef3d9`, `--status-blocked: #dc2626` / `#fde8e8`, `--status-todo: #94a0b4` / `#eef1f6`, fuente `Inter`). No instales dependencias innecesarias.
+
+---
+
+## 2. Arquitectura de sesiones y protección por módulo (Auth Guard)
+
+### A. Store unificado de sesiones (`jira`, `github`, `servicenow`)
+Centraliza el estado de sesión por servicio con:
+- `status`: `'disconnected' | 'connected' | 'expiring' | 'expired'`
+- `user` (ej. `45264676`), `url` (si aplica), `expiresAt`, `rememberSession`
+- Métodos: `connect(service, credentials)`, `disconnect(service)`, `renew(service, credentials)`, `hasAccess(requiredServices)`.
+- Sincroniza el estado en toda la app (Sidebar, Topbar chips, vista Inicio y módulo activo) mediante eventos o store compartido para que al conectarse o desconectarse se actualice la UI sin recargar la página.
+
+### B. Mapa declarativo de requisitos por módulo
+Define una configuración central `MODULE_AUTH_REQUIREMENTS` por ruta/módulo (fácil de ajustar):
+- **Acceso libre (sin sesión):** `Inicio`, `Documentación`, `Enlaces del equipo`.
+- **Requiere `['jira']`:** `Overview` (Dashboard General), `KPIs`, `Nova & Avon`, `Projects`, `Reportes`, `Governance`, `Creador de Tickets Jira`.
+- **Requiere `['github']`** *(o `['jira', 'github']` si las waves consumen ambos; soporta arreglos de servicios)*: `Waves` (`Banking 2.0` y sub-waves, `MOBILE`, `Offers`, `L4`).
+- **Requiere `['servicenow']`:** `CHG Validator`, `Procesos`.
+
+### C. Comportamiento obligatorio al abrir un módulo sin sesión
+1. **Desde el Sidebar:**
+   - Todo módulo cuya cuenta requerida no esté conectada (o haya expirado) se muestra en estado **`Locked`**: etiqueta con `opacity: 0.55` (`#a9adc1`) + ícono de candado (`14px`) alineado a la derecha (`justify-content: space-between`).
+   - Los ítems marcados como `PRONTO` mantienen su badge actual sin entrar en conflicto.
+   - **El ítem bloqueado sigue siendo clickeable**: al hacer clic, abre el módulo (o intercepta la navegación) y **dispara inmediatamente el Modal de Login** para el servicio faltante, con contexto del módulo solicitado (ej. `"Inicia sesión en Jira para acceder a Creador de Tickets Jira."`).
+2. **Al abrir directamente por URL un módulo protegido sin sesión:**
+   - Al montar la página, verifica `requiredServices`.
+   - **No ejecutes llamadas autenticadas a APIs** mientras falte sesión.
+   - Muestra automáticamente el **Modal de Login** del primer servicio requerido faltante.
+   - Si el usuario cierra el modal (`Cancelar` o `✕`) sin autenticarse, deja el módulo bloqueado con un estado limpio centrado (ícono de candado, explicación de qué cuenta se necesita, botón primario `Conectar {Servicio}` y botón secundario `Ir a Inicio`) en lugar de mostrar formularios rotos o errores de red.
+   - Si el usuario completa el login con éxito, **desbloquea el módulo en vivo**, quita los candados correspondientes del sidebar, actualiza los chips del topbar y ejecuta la carga inicial de datos del módulo. Si el módulo requiere un segundo servicio aún desconectado, abre automáticamente el login del siguiente servicio faltante.
+
+---
+
+## 3. Reemplazo del popover actual por el Modal de Login (Figma)
+
+**Elimina el popover flotante debajo del chip `Jira · Conectar`** y reemplázalo por un **Modal centrado reutilizable** (`LoginModal`) que se abre tanto al hacer clic en los chips del Topbar, en las tarjetas de `Inicio`, o automáticamente al abrir un módulo protegido:
+
+- **Contenedor:** overlay `background: rgba(10, 18, 33, 0.55)` (`#0a12218c`), tarjeta centrada `width: 480px; max-width: 92vw; background: #ffffff; border-radius: 16px; padding: 28px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; gap: 20px;`.
+- **Header:**
+  - `ServiceIcon` (`44×44px`, `border-radius: 10px`, `background: #ffffff`, `border: 1px solid #e3e8f0`, ícono `24px` para Jira/GitHub o texto `"SN"` `14px` Bold `#5b6578` para ServiceNow).
+  - Título (`18px` Bold `#0f172a`) + subtítulo contextual (`12px` `#5b6578`, indicando qué desbloquea o qué módulo está abriendo).
+  - Botón cerrar `✕` (`14px` `#94a0b4`, arriba a la derecha).
+- **Stepper de 3 pasos (`gap: 8px`, círculos `20×20px` conectados por líneas `1px` `#e3e8f0`):**
+  - `1 Credenciales` — `2 Verificación` — `3 Listo`.
+  - Activo: círculo `#1d4ed8` texto blanco + label `#0f172a` `600`.
+  - Completado: círculo `#16a34a` con `✓` blanco.
+  - Error: círculo `#dc2626` con `!` blanco.
+  - Pendiente: círculo `#eef1f6` texto `#94a0b4` + label `#94a0b4` `500`.
+
+### Estados internos del modal
+1. **Paso 1 — Formulario (`Credenciales`):**
+   - Inputs con estilo de diseño (`Field`: label `10px` `600` uppercase `letter-spacing: 1px` `#94a0b4`, input `background: #f1f4f9`, `border: 1px solid #e3e8f0`, `border-radius: 8px`, `padding: 10px 12px`, `13px` `#0f172a`):
+     - **Jira:** adapta los campos al método real de autenticación actual (`URL DE JIRA` si es configurable/prellenada, `USUARIO`, `CONTRASEÑA` o `TOKEN DE API` según lo que consuma el backend actual) + enlace de ayuda `¿Dónde obtengo el token de API? ↗` (si aplica) o nota breve sobre cifrado local.
+     - **GitHub:** selector de método (p. ej. Token / OAuth) + campos requeridos + nota de permisos solicitados (`12px` `#5b6578`).
+     - **ServiceNow:** campos de instancia/credenciales + nota informativa de SSO si aplica.
+   - **Fila de persistencia:** `display: flex; justify-content: space-between; align-items: center;`, texto `13px` `500` `#0f172a` (`"Recordar sesión durante X horas/días"` acorde a la política real de expiración configurada) + **Toggle switch** (`40×22px`, `#1d4ed8` activo).
+   - Divider `1px` `#e3e8f0` + **Footer** alineado a la derecha (`gap: 10px`): botón secundario `Cancelar` (`bg: #ffffff`, borde `#e3e8f0`, `padding: 9px 14px`) y botón primario `Conectar {Servicio}` (`bg: #1d4ed8`, texto blanco `13px` `600`, `padding: 11px 22px`, `rounded: 8px`).
+2. **Paso 2 — Verificación (durante la llamada real de login):**
+   - Header: `"Conectando con {Servicio}"` / `"Esto toma unos segundos."`. Paso 1 `✓`, Paso 2 activo.
+   - Spinner circular centrado `56×56px` (`#1d4ed8` sobre pista `#e3e8f0`).
+   - Caja de progreso (`bg: #f1f4f9`, `rounded: 10px`, `padding: 14px`, `gap: 10px`) con indicadores de `8px`: `Contactando con {Servicio}`, `Validando credenciales`, `Comprobando permisos`.
+   - Footer: botón `Cancelar`.
+3. **Paso 3 — Conectado (éxito):**
+   - Header: `"{Servicio} conectada"` / `"Tu sesión está activa."`. Los 3 pasos en `✓` verde.
+   - Ícono circular centrado `64×64px` (`bg: #e6f6ec`, check `#16a34a`) + texto `"Sesión activa · {usuario}"`.
+   - Caja `SE DESBLOQUEÓ` (`bg: #f1f4f9`, `rounded: 10px`, `padding: 14px`, label `10px` `600` uppercase `#94a0b4`) con chips (`bg: #e8eeff`, texto `#1d4ed8`, `rounded: 6px`, `padding: 3px 8px`, `11px` `600`) de los módulos habilitados por ese servicio.
+   - Footer: botón primario `Continuar` (cierra el modal y deja listo el módulo abierto).
+4. **Estado Error (fallo de credenciales / 401 / red):**
+   - Header: `"No se pudo conectar"` / `"Revisa los datos e inténtalo de nuevo."`. Paso 1 `✓`, Paso 2 rojo con `!`.
+   - Ícono circular centrado `64×64px` (`bg: #fde8e8`, `!` `#dc2626`) + título del error.
+   - Caja de detalle (`bg: #fde8e8`, `rounded: 10px`, `padding: 14px`): código HTTP/error (ej. `401 Unauthorized`) + mensaje real del servidor.
+   - Footer: botón secundario `Cancelar` + botón primario `Reintentar` (regresa al Paso 1 conservando URL/usuario para corregir la contraseña/token).
+
+---
+
+## 4. Actualización del Sidebar, Topbar y vista `Inicio`
+
+### A. Sidebar y Topbar
+- **Sidebar:**
+  - Agrega el grupo superior **`INICIO`** (`Inicio`, `Documentación`, `Enlaces del equipo`) siempre desbloqueado, conservando el branding actual (`ACS MX Hub`) y el resto de grupos (`DASHBOARDS`, `WAVES`, `GESTIÓN`).
+  - Aplica estado `Locked` (con candado `14px`) dinámicamente a cada módulo que requiera una cuenta no conectada o expirada.
+  - En el pie del sidebar, justo encima de la tarjeta de usuario, agrega el contador **`X de 3 cuentas activas`** (`11px` `500`: `#a9adc1` si es 0, `#f59e0b` si es parcial o hay alguna expirada, `#16a34a` si están las 3 activas).
+  - Tarjeta de usuario: sin sesión → avatar gris + `"Sin sesión"`; con sesión → avatar azul `#1d4ed8` + usuario activo (ej. `45264676`).
+- **Topbar Connection Chips (`Jira`, `GitHub`, `ServiceNow`):**
+  - Haz que cada chip sea interactivo:
+    - Si está **Desconectado** (`#fde8e8` / `#dc2626`) o **Expirado** (`#fef3d9` / `#f59e0b`, ej. `Jira · Expirada`) → abre directamente el Modal de Login / Renovar de ese servicio.
+    - Si está **Conectado** (`#e6f6ec` / `#16a34a`) → muestra estado activo y permite desconectar o ir a gestionar la cuenta (sin volver al popover antiguo de login).
+
+### B. Pantalla `Inicio` (centro de cuentas y documentación)
+Implementa o actualiza la vista `Inicio` (siempre accesible sin sesión):
+- **Header:** Overline `INICIO`, H1 `Bienvenida al gestor de migración` (o título acorde a `ACS MX Hub`), subtítulo dinámico según estado (`Sin sesión`, `Parcial`, `Todas activas`, `Sesión expirada`).
+- **Banner superior (`rounded: 12px`, `padding: 16px`, `gap: 14px`):**
+  - `0 activas`: fondo `#fef3d9`, dot `#f59e0b`, `"Acceso limitado: faltan cuentas por conectar"` + botón primario `Conectar todas` (abre el login del primer servicio desconectado).
+  - `Parcial`: fondo `#fef3d9`, `"Acceso parcial: X de 3 cuentas conectadas"` + botón `Conectar {siguiente servicio}`.
+  - `Expirada`: fondo `#fef3d9`, `"Sesión de {Servicio} expirada"` + botón `Renovar {Servicio}`.
+  - `Todas activas`: fondo `#e6f6ec`, dot `#16a34a`, `"Todo listo: Jira, GitHub y ServiceNow activas"` + botón `Ir al dashboard`.
+- **Sección `Cuentas requeridas` (3 `Connection Card` en fila en desktop, responsive a 1 columna en móvil):**
+  - Tarjetas para **Jira**, **GitHub**, **ServiceNow** (`bg: #ffffff`, `border: 1px solid #e3e8f0`, `rounded: 12px`, `padding: 20px`, `gap: 16px`):
+    - Header: `ServiceIcon` + nombre + subtítulo (`Incidencias y fixVersions`, `Repositorios y pull requests`, `Cambios (CHG) y aprobaciones`) + Badge pill (`DESCONECTADO` rojo / `CONECTADO` verde / `EXPIRADA` ámbar).
+    - Línea `"Desbloquea: ..."` + divider `1px` `#e3e8f0`.
+    - Footer: texto de estado (`Sin sesión iniciada` / `Sesión activa · {usuario}` / `Sesión expirada hace X min`) + botón (`Conectar` primario / `Desconectar` secundario / `Renovar` primario).
+- **Sección `Documentación y enlaces del equipo`:** grid de 4 columnas de `Link Card` (tag pill `#e8eeff`/`#1d4ed8`, título `14px` `600`, descripción `12px`, enlace `Abrir ↗`), siempre disponible con o sin sesión.
+
+---
+
+## 5. Ciclo de vida: Sesión por expirar y Sesión expirada
+1. **Banner de advertencia (`Sesión por expirar`):** cuando a una sesión activa le queden pocos minutos (ej. ≤ 5 min), muestra un banner ámbar `#fef3d9` en la parte superior del módulo activo (`"Tu sesión de {Servicio} expira en X minutos"`) con botón secundario `Recordármelo después` y botón primario `Renovar sesión`.
+2. **Diálogo de `Sesión expirada`:** cuando la sesión expire mientras el usuario está dentro de un módulo que la requiere (o al recibir un `401`), muestra un modal bloqueante centrado con ícono circular ámbar `!`, título `"Tu sesión de {Servicio} expiró"`, explicación, caja `bg: #f1f4f9` con label `"SE CONSERVARÁN"` mostrando el contexto/filtros actuales de la vista (para no perder el trabajo del usuario), y botones `Ir a Inicio` (secundario) + `Renovar sesión` (primario).
+3. **Modal `Renovar sesión`:** abre el diálogo de renovación (sin stepper) con banner interno ámbar `"Tu sesión expiró hace X min"`, URL/Usuario prellenados y campo de contraseña/token listo para re-ingresar, con botones `Cancelar` y `Renovar sesión`.
+
+---
+
+## 6. Verificación obligatoria
+- Prueba entrando sin sesión a `Creador de Tickets Jira` y a `Overview`: ambos deben abrir automáticamente el modal `Conectar Jira` sin disparar requests fallidos de fondo; si se cancela, debe mostrarse el estado bloqueado con botón para conectar; si se inicia sesión, el módulo debe desbloquearse al instante y quitar los candados del sidebar.
+- Prueba los 3 estados del modal (`Credenciales` → `Verificación` → `Listo` y `Error` con `Reintentar`), así como `Desconectar` desde la tarjeta/chip.
+- Ejecuta el build de Astro (`npm run build` / `pnpm build`) y verifica que no haya errores de compilación ni de tipos.
