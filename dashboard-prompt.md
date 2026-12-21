@@ -146,3 +146,39 @@ Usa la fuente **Inter** (`400`, `500`, `600`, `700`, con fallback `system-ui, -a
 ## 4. Responsividad y verificación
 - Asegura que en `1440px` coincida visualmente con la distribución de 5 KPI cards en fila y 4 tarjetas de dominio en fila; en pantallas medianas (`< 1200px`) los KPIs pasen a grid adaptable (`repeat(auto-fit, minmax(190px, 1fr))`), los dominios a 2 columnas y las tablas tengan scroll horizontal limpio (`overflow-x: auto`); en móvil el sidebar sea colapsable.
 - Verifica que la compilación de Astro (`npm run build` / `pnpm build`) termine sin errores ni advertencias de tipos y comprueba visualmente la página levantando el servidor local.
+
+Quiero rediseñar el estilo visual y la interactividad de mi componente de React Flow (API Tree Visualizer) para que pase de un tema oscuro con nodos sólidos a un diseño de diagrama de arquitectura claro, limpio y técnico.
+
+Por favor, implementa los siguientes cambios manteniendo la lógica actual de carga de datos y el árbol de dependencias:
+
+### 1. Canvas y Tema Visual
+- Cambia el fondo del contenedor de React Flow a un tono claro minimalista (`#f8f9fa` o `#f4f5f7`) con un `<Background variant="dots" gap={20} size={1} color="#d1d5db" />`.
+- Reemplaza los controles por defecto por controles minimalistas flotantes en la esquina inferior izquierda (fondo blanco, borde sutil `#e5e7eb`, esquinas redondeadas) y oculta o haz opcional el `<MiniMap />`.
+- Agrega una leyenda horizontal discreta en la parte inferior izquierda que indique el significado de los estilos de línea (ej. línea sólida azul = llamada API/HTTPS, línea punteada gris/verde = MQ / Transformer ISM).
+
+### 2. Nodos Personalizados (Custom Nodes)
+- Rediseña los nodos para que sean tarjetas blancas (`bg-white`) con borde fino (`1px solid #e2e8f0`), esquinas redondeadas (`rounded-xl`) y sombra muy sutil (`shadow-sm`).
+- Estructura interna de cada tarjeta:
+  - **Encabezado:** Pequeño ícono o badge de color según el tipo de capa (`Experience API`, `Process API`, `System API`, `Transformer ISM`), nombre del servicio en negrita (`font-semibold text-slate-900`) y subtítulo técnico en fuente monoespaciada (`text-xs text-slate-500 font-mono`).
+  - **Cuerpo (opcional/compacto):** Si el nodo tiene metadatos clave (ej. ambiente, protocolo o cantidad de operaciones), muéstralos como pequeños chips/pills internos con fondo `bg-slate-50` y borde `border-slate-200`.
+- **Estado seleccionado/activo:** Cuando un nodo esté seleccionado, dale un borde de acento de 2px con el color de su capa y un fondo muy suavemente tintado (ej. `bg-blue-50/40` o `bg-emerald-50/40`).
+
+### 3. Agrupación por Capas (Opcional / Subflows)
+- Agrupa visualmente los nodos según su capa arquitectónica (Experience, Process, System, Backends/Transformers) dentro de contenedores padre (Group Nodes) con fondo semitransparente, borde punteado (`border-dashed border-slate-300`), esquinas redondeadas y una etiqueta en la esquina superior izquierda en mayúsculas, negrita y tamaño pequeño (`text-[10px] tracking-wider uppercase text-slate-500`).
+
+### 4. Aristas (Edges) y Etiquetas
+- Usa `type: 'smoothstep'` con puntas de flecha (`MarkerType.ArrowClosed`) limpias y discretas.
+- Diferencia las conexiones visualmente: líneas sólidas para llamadas HTTP/REST y líneas punteadas (`strokeDasharray: '5,5'`) para colas MQ o transformadores.
+- Haz las etiquetas de las aristas más compactas: píldoras blancas con borde fino (`bg-white border border-slate-200 text-slate-600 text-[10px] font-mono px-2 py-0.5 rounded-full`). Si el path es muy largo, truncalo visualmente en el diagrama (ej. mostrar solo el recurso final o el método + verbo) y muestra el path completo en el panel de detalles o en un tooltip.
+
+### 5. Interactividad: Focus & Dimming
+- Implementa un estado de enfoque al hacer clic en un nodo:
+  - El nodo seleccionado, sus nodos padre/hijo directos y las aristas que los conectan deben mantenerse al 100% de opacidad y con el color de acento activo.
+  - Todos los demás nodos y aristas no relacionados deben atenuarse suavemente (`opacity: 0.25`, con transición CSS `transition-opacity duration-200`).
+  - Al hacer clic en el fondo del canvas (pane), restaura todos los nodos y aristas al 100% de opacidad.
+
+### 6. Panel Lateral de Detalles (Inspector)
+- Rediseña el panel derecho para que tenga una estética editorial limpia (fondo blanco, borde izquierdo `#e5e7eb`, buen padding):
+  - **Cabecera:** Etiqueta de categoría en mayúsculas (`EXPERIENCE API` / `SYSTEM API`), título grande del componente y subtítulo con el archivo/ruta.
+  - **Secciones claras:** Divide la información en bloques con títulos pequeños en mayúsculas (`CONFIGURACIÓN`, `ENDPOINTS / PATHS`, `CONEXIONES`).
+  - **Sección de Conexiones:** Muestra una lista limpia de hacia dónde se conecta el nodo seleccionado usando flechas (`→`) y permitiendo hacer clic en cada conexión para navegar/enfocar ese nodo en el grafo.
